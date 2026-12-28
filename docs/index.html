@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VAST: Reducing Overthinking via Visual Alignment Steering in Large Vision–Language Models</title>
+<meta name="description" content="VAST uses differences between hidden states with and without images to reduce overthinking in vision–language models.">
+<link rel="stylesheet" href="style.css">
+<body>
+<main>
+<header>
+<h1>VAST: Reducing Overthinking via Visual Alignment Steering in Large Vision–Language Models</h1>
+<p>Anonymous ACL submission</p>
+<a href="VAST.pdf">[Paper PDF]</a>
+</header>
+<p>When asked to count squares in a grid, a vision–language model may repeatedly claim that it cannot see the grid, even when the image is present. We find that this behavior can be reduced by steering the model’s hidden states during generation.</p>
+<figure>
+<a href="figure1.png"><img src="figure1.png" alt="Figure 1. A model guesses the grid layout, hidden states separate by image availability, and VAST reduces reasoning tokens and latency on MathVision Mini."></a>
+<figcaption><b>Figure 1.</b> On MathVision Mini, VAST reduces the average reasoning length of Qwen3-VL-4B-Thinking from 11,849 to 8,175 tokens and latency from 9.85 to 6.63 seconds. Pass@1 changes from 54.93% to 54.28%.</figcaption>
+</figure>
+<h2>How do hidden states change when the image is removed?</h2>
+<p>We run each question twice, with and without its image. The t-SNE plots below show the hidden states at layer 25. Each point represents one input, and stars mark the group means.</p>
+<figure>
+<div class="plots">
+<a href="tsne-2b.png"><img src="tsne-2b.png" alt="Qwen3-VL-2B, layer 25"></a>
+<a href="tsne-4b.png"><img src="tsne-4b.png" alt="Qwen3-VL-4B, layer 25"></a>
+<a href="tsne-8b.png"><img src="tsne-8b.png" alt="Qwen3-VL-8B, layer 25"></a>
+<a href="tsne-glm.png"><img src="tsne-glm.png" alt="GLM-4.1V-9B, layer 25"></a>
+</div>
+<figcaption><b>t-SNE projections.</b> Inputs with images (orange) and without images (blue) form distinct clusters in the three Qwen3-VL models. The two groups overlap more in GLM-4.1V-9B.</figcaption>
+</figure>
+<h2>Visual Alignment Steering (VAST)</h2>
+<p>For each selected decoder layer, we average the change in hidden states when we remove the image. This gives us a direction associated with image absence. We estimate it once per model using 2,736 MathVision examples outside the Mini split.</p>
+<figure>
+<a href="method.png"><img src="method.png" alt="VAST estimates a direction from paired inputs and applies a projection-based correction at inference time."></a>
+<figcaption><b>Figure 2.</b> During generation, we center each hidden state on the image-present mean. If the centered state projects positively onto the image-absence direction, VAST reduces that component. This requires no additional training.</figcaption>
+</figure>
+<h2>Results</h2>
+<p>VAST reduces the mean number of reasoning tokens in all 28 comparisons. Pass@1 increases in 22 cases, stays unchanged in four, and decreases in two.</p>
+<table>
+<caption>Change in reasoning tokens (%) and Pass@1 (percentage points) relative to the original model. All four models use the Thinking variant.</caption>
+<thead><tr><th>Benchmark</th><th colspan="3">Qwen3-VL</th><th>GLM-4.1V</th></tr>
+<tr><th></th><th>2B</th><th>4B</th><th>8B</th><th>9B</th></tr></thead><tbody>
+<tr><th scope="row">MathVision Mini</th><td>−20.27% <span>+5.59</span></td><td>−31.01% <span>-0.65</span></td><td>−36.34% <span>+0.99</span></td><td>−9.97% <span>+0.98</span></td></tr>
+<tr><th scope="row">OlympiadBench</th><td>−14.03% <span>+7.15</span></td><td>−4.85% <span>+1.79</span></td><td>−16.27% <span>+3.57</span></td><td>−8.34% <span>0.00</span></td></tr>
+<tr><th scope="row">MMMU Val</th><td>−13.07% <span>0.00</span></td><td>−30.13% <span>+1.33</span></td><td>−29.50% <span>+1.00</span></td><td>−10.12% <span>-0.56</span></td></tr>
+<tr><th scope="row">M³CoT</th><td>−20.69% <span>+2.35</span></td><td>−49.93% <span>+1.80</span></td><td>−38.21% <span>0.00</span></td><td>−12.18% <span>+0.90</span></td></tr>
+<tr><th scope="row">RealWorldQA</th><td>−16.32% <span>+3.66</span></td><td>−34.01% <span>+1.44</span></td><td>−36.89% <span>+1.31</span></td><td>−19.50% <span>+0.65</span></td></tr>
+<tr><th scope="row">V*Bench</th><td>−30.37% <span>+4.19</span></td><td>−36.29% <span>+0.52</span></td><td>−36.62% <span>+3.66</span></td><td>−11.93% <span>0.00</span></td></tr>
+<tr><th scope="row">AI2D</th><td>−18.75% <span>+0.58</span></td><td>−56.09% <span>+1.53</span></td><td>−36.84% <span>+0.16</span></td><td>−8.60% <span>+0.91</span></td></tr>
+</tbody></table>
+<p>For absolute scores and comparisons with prompting, logits penalties, and SEAL, see <a href="VAST.pdf#page=6">Tables 1 and 2 in the paper</a>.</p>
+</main>
+</body>
+</html>
